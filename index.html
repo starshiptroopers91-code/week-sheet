@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week Sheet: habit and study tracker</title>
+<meta name="claude:search" content="A habit and study-hours tracker for students. Tap a square to check off a habit for each of the last seven days, watch streaks grow, and log hours studied today with a small weekly bar chart. Styled like engineering graph paper. Similar to a habit tracker or study log.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#eef2f6;--grid:#d5dde7;--ink:#14213d;--muted:#5b6b83;--card:#fbfcfe;--line:#c3cedc;
+  --accent:#2f5bff;--accent-ink:#fff;--done:#1f9d6b;--warn:#d9480f;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0e1624;--grid:#1a2536;--ink:#e6ecf5;--muted:#8fa0b8;--card:#141f31;--line:#2a3a52;--accent:#6d8cff;--accent-ink:#0e1624;--done:#3dd598;--warn:#ff8a4c;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0e1624;--grid:#1a2536;--ink:#e6ecf5;--muted:#8fa0b8;--card:#141f31;--line:#2a3a52;--accent:#6d8cff;--accent-ink:#0e1624;--done:#3dd598;--warn:#ff8a4c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--bg);color:var(--ink);font:400 16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;min-height:100vh}
+main{max-width:720px;margin:0 auto;padding:28px 16px 64px}
+h1,h2{font-family:"Bricolage Grotesque",Georgia,"Times New Roman",serif;margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(2rem,7vw,3rem);font-weight:800;line-height:1}
+h2{font-size:1.25rem;font-weight:600}
+.sub{color:var(--muted);margin:8px 0 0}
+.score{margin:22px 0 18px;display:flex;align-items:center;gap:14px}
+.meter{flex:1;height:14px;border:2px solid var(--ink);background:var(--card);border-radius:2px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--done);transition:width .35s ease}
+.score b{font:800 1.1rem "Bricolage Grotesque",Georgia,serif;white-space:nowrap}
+section{background:var(--card);border:2px solid var(--ink);border-radius:4px;padding:16px;margin-bottom:18px}
+.scroll{overflow-x:auto;margin-top:12px}
+.row{display:grid;grid-template-columns:minmax(120px,1fr) repeat(7,38px) 52px;gap:4px;align-items:center;min-width:480px;padding:3px 0}
+.row.head{font-size:.8rem;color:var(--muted);text-align:center}
+.row.head .today{color:var(--accent);font-weight:600}
+.name{display:flex;align-items:center;gap:6px;font-weight:500;min-width:0}
+.name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell{width:38px;height:38px;border:2px solid var(--line);background:transparent;border-radius:3px;cursor:pointer;padding:0;color:var(--accent-ink);font:700 1rem/1 inherit}
+.cell:hover{border-color:var(--ink)}
+.cell.on{background:var(--done);border-color:var(--done)}
+.cell.t{border-color:var(--accent)}
+.cell.on.t{border-color:var(--done)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.streak{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.streak small{color:var(--muted);font-weight:400}
+.x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;line-height:1;padding:4px;border-radius:3px}
+.x:hover,.x.arm{color:var(--warn)}
+.add{display:flex;gap:8px;margin-top:14px}
+input[type=text]{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:3px;padding:9px 12px}
+button.btn{font:600 .95rem "Instrument Sans",system-ui,sans-serif;background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent);border-radius:3px;padding:9px 16px;cursor:pointer}
+button.btn.alt{background:transparent;color:var(--ink);border-color:var(--ink);padding:9px 14px;min-width:46px}
+.empty{color:var(--muted);padding:14px 0}
+.study-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hours{display:flex;align-items:center;gap:10px}
+.hours output{font:800 1.6rem "Bricolage Grotesque",Georgia,serif;min-width:3.4ch;text-align:center;font-variant-numeric:tabular-nums}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:130px;align-items:end;margin-top:16px;border-bottom:2px solid var(--ink)}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.75rem;color:var(--muted)}
+.bar i{display:block;width:100%;background:var(--accent);border-radius:2px 2px 0 0;min-height:2px;transition:height .3s ease}
+.bar.t i{background:var(--done)}
+.labels{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center;font-size:.8rem;color:var(--muted);margin-top:6px}
+.total{color:var(--muted);margin:12px 0 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14213d">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Week sheet">
+</head>
+<body>
+<main>
+  <h1>Week sheet</h1>
+  <p class="sub" id="range"></p>
+  <div class="score"><div class="meter" role="progressbar" aria-label="Habit checks done this week" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div><b id="scoreTxt"></b></div>
+
+  <section>
+    <h2>Habits</h2>
+    <div class="scroll" id="grid"></div>
+    <div class="add">
+      <input type="text" id="newHabit" placeholder="Add a habit, like “Revise notes”" maxlength="40" aria-label="New habit name">
+      <button class="btn" id="addBtn">Add habit</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="study-top">
+      <h2>Study hours today</h2>
+      <div class="hours">
+        <button class="btn alt" id="minus" aria-label="Remove half an hour">−</button>
+        <output id="todayH">0</output>
+        <button class="btn alt" id="plus" aria-label="Add half an hour">+</button>
+      </div>
+    </div>
+    <div class="bars" id="bars"></div>
+    <div class="labels" id="labels"></div>
+    <p class="total" id="total"></p>
+  </section>
+</main>
+<script>
+(function(){
+  var KEY='week-sheet-v1', DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function pad(n){return n<10?'0'+n:''+n}
+  function keyOf(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function ago(n){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function seed(){return{habits:[{id:1,name:'Study session',days:{}},{id:2,name:'Workout',days:{}},{id:3,name:'Sleep before midnight',days:{}},{id:4,name:'Read 20 minutes',days:{}}],study:{},next:5}}
+  function load(){try{var r=localStorage.getItem(KEY);if(r){var s=JSON.parse(r);if(s&&s.habits)return s}}catch(e){}return seed()}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  var S=load(), armed=null;
+  var days=[];for(var i=6;i>=0;i--)days.push(ago(i));
+  var keys=days.map(keyOf), todayKey=keys[6];
+
+  function streak(h){
+    var n=0,i=0;
+    if(!h.days[todayKey])i=1;
+    for(;i<400;i++){if(h.days[keyOf(ago(i))])n++;else break}
+    return n;
+  }
+  function renderGrid(){
+    var g=document.getElementById('grid');
+    if(!S.habits.length){g.innerHTML='<p class="empty">No habits yet. Add one below to start your week.</p>';return}
+    var h='<div class="row head"><span></span>'+days.map(function(d,i){return '<span class="'+(i===6?'today':'')+'">'+DN[d.getDay()]+'<br>'+d.getDate()+'</span>'}).join('')+'<span></span></div>';
+    S.habits.forEach(function(b){
+      h+='<div class="row"><div class="name"><button class="x'+(armed===b.id?' arm':'')+'" data-del="'+b.id+'" aria-label="Remove '+esc(b.name)+'">'+(armed===b.id?'Remove?':'×')+'</button><span title="'+esc(b.name)+'">'+esc(b.name)+'</span></div>';
+      keys.forEach(function(k,i){
+        var on=!!b.days[k];
+        h+='<button class="cell'+(on?' on':'')+(i===6?' t':'')+'" data-h="'+b.id+'" data-k="'+k+'" aria-pressed="'+on+'" aria-label="'+esc(b.name)+', '+DN[days[i].getDay()]+' '+days[i].getDate()+'">'+(on?'✓':'')+'</button>';
+      });
+      h+='<div class="streak">'+streak(b)+'<small> d</small></div></div>';
+    });
+    g.innerHTML=h;
+  }
+  function renderScore(){
+    var total=S.habits.length*7,done=0;
+    S.habits.forEach(function(b){keys.forEach(function(k){if(b.days[k])done++})});
+    var pct=total?Math.round(done/total*100):0;
+    document.getElementById('fill').style.width=pct+'%';
+    document.querySelector('.meter').setAttribute('aria-valuenow',pct);
+    document.getElementById('scoreTxt').textContent=done+' of '+total+' checks';
+  }
+  function renderStudy(){
+    var vals=keys.map(function(k){return S.study[k]||0});
+    var max=Math.max(4,Math.max.apply(null,vals));
+    document.getElementById('todayH').textContent=(S.study[todayKey]||0).toFixed(1);
+    document.getElementById('bars').innerHTML=vals.map(function(v,i){
+      return '<div class="bar'+(i===6?' t':'')+'">'+(v?v.toFixed(1):'')+'<i style="height:'+(v/max*100)+'%"></i></div>';
+    }).join('');
+    document.getElementById('labels').innerHTML=days.map(function(d){return '<span>'+DN[d.getDay()]+'</span>'}).join('');
+    var sum=vals.reduce(function(a,b){return a+b},0);
+    document.getElementById('total').textContent=sum.toFixed(1)+' hours over the last 7 days, '+(sum/7).toFixed(1)+' a day on average.';
+  }
+  function render(){
+    var a=days[0],b=days[6],M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('range').textContent=a.getDate()+' '+M[a.getMonth()]+' to '+b.getDate()+' '+M[b.getMonth()]+'. Tap a square to check off a day.';
+    renderGrid();renderScore();renderStudy();
+  }
+  document.getElementById('grid').addEventListener('click',function(e){
+    var c=e.target.closest('[data-h]'),x=e.target.closest('[data-del]');
+    if(c){
+      var id=+c.getAttribute('data-h'),k=c.getAttribute('data-k');
+      S.habits.forEach(function(b){if(b.id===id){if(b.days[k])delete b.days[k];else b.days[k]=true}});
+      armed=null;save();render();
+    }else if(x){
+      var id2=+x.getAttribute('data-del');
+      if(armed===id2){S.habits=S.habits.filter(function(b){return b.id!==id2});armed=null;save()}
+      else armed=id2;
+      render();
+    }
+  });
+  function addHabit(){
+    var inp=document.getElementById('newHabit'),v=inp.value.trim();
+    if(!v)return;
+    S.habits.push({id:S.next++,name:v,days:{}});
+    inp.value='';save();render();
+  }
+  document.getElementById('addBtn').addEventListener('click',addHabit);
+  document.getElementById('newHabit').addEventListener('keydown',function(e){if(e.key==='Enter')addHabit()});
+  function bump(d){
+    var v=Math.max(0,Math.min(16,(S.study[todayKey]||0)+d));
+    S.study[todayKey]=v;save();renderStudy();
+  }
+  document.getElementById('plus').addEventListener('click',function(){bump(.5)});
+  document.getElementById('minus').addEventListener('click',function(){bump(-.5)});
+  render();
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body>
+</html>
